@@ -3,115 +3,185 @@
 {% block title %}Ячейки хранения{% endblock %}
 
 {% block content %}
+
+<!-- ============================================ -->
+<!-- АЛЕРТ ДЕМО-РЕЖИМА                            -->
+<!-- ============================================ -->
 {% if demo_mode %}
-<div class="alert alert-info alert-dismissible fade show">
-    <strong>🎭 Демо-режим активен!</strong> Система работает без подключенной Arduino.
+<div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+    <h6 class="alert-heading">🎭 Демо-режим активен</h6>
+    <p class="mb-0">Система работает без подключенной Arduino. Все команды логируются в консоль сервера. 
+       Для работы с реальной платой измените <code>DEMO_MODE = False</code> в <code>config.py</code>.</p>
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 {% endif %}
 
-<!-- Статистика -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card text-white bg-success">
+<!-- ============================================ -->
+<!-- СТАТИСТИКА СИСТЕМЫ                           -->
+<!-- ============================================ -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-success border-4">
             <div class="card-body">
-                <h5 class="card-title">Свободных ячеек</h5>
-                <h2>{{ stats.free_cells }}</h2>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Свободных ячеек</h6>
+                        <h2 class="mb-0 text-success">{{ stats.free_cells }}</h2>
+                    </div>
+                    <div class="fs-1 text-success opacity-25">🟢</div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-warning">
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-warning border-4">
             <div class="card-body">
-                <h5 class="card-title">Занятых ячеек</h5>
-                <h2>{{ stats.occupied_cells }}</h2>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Занятых ячеек</h6>
+                        <h2 class="mb-0 text-warning">{{ stats.occupied_cells }}</h2>
+                    </div>
+                    <div class="fs-1 text-warning opacity-25">🟡</div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-info">
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-info border-4">
             <div class="card-body">
-                <h5 class="card-title">Всего посылок</h5>
-                <h2>{{ stats.total_packages }}</h2>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Всего посылок</h6>
+                        <h2 class="mb-0 text-info">{{ stats.total_packages }}</h2>
+                    </div>
+                    <div class="fs-1 text-info opacity-25">📦</div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-primary">
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100 border-start border-primary border-4">
             <div class="card-body">
-                <h5 class="card-title">Операций</h5>
-                <h2>{{ stats.total_operations }}</h2>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Всего операций</h6>
+                        <h2 class="mb-0 text-primary">{{ stats.total_operations }}</h2>
+                    </div>
+                    <div class="fs-1 text-primary opacity-25">📋</div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Регистрация посылки -->
-<div class="card mb-4">
+<!-- ============================================ -->
+<!-- КНОПКА АВАРИЙНОЙ ОСТАНОВКИ (E-STOP)          -->
+<!-- ============================================ -->
+<div class="card border-danger shadow-sm mb-4">
+    <div class="card-body text-center py-4">
+        <h5 class="text-danger mb-3">⚠️ Аварийное управление</h5>
+        <button id="btn-e-stop" class="btn btn-danger btn-lg px-5 py-3 fw-bold" 
+                style="font-size: 1.3rem; letter-spacing: 1px;">
+            🚨 АВАРИЙНАЯ ОСТАНОВКА
+        </button>
+        <p class="text-muted small mt-2 mb-0">
+            Немедленно остановит все моторы и заблокирует систему. Потребуется перезагрузка.
+        </p>
+    </div>
+</div>
+
+<!-- ============================================ -->
+<!-- ФОРМА РЕГИСТРАЦИИ ПОСЫЛКИ                    -->
+<!-- ============================================ -->
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-success text-white">
-        <h5 class="mb-0">Регистрация новой посылки</h5>
+        <h5 class="mb-0">📥 Регистрация новой посылки</h5>
     </div>
     <div class="card-body">
         <form id="register-form">
-            <div class="row">
+            <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label">Ячейка</label>
+                    <label class="form-label fw-bold">Ячейка</label>
                     <select class="form-select" name="cell_id" required>
+                        <option value="" disabled selected>Выберите ячейку</option>
                         {% for cell in cells %}
                         {% if cell.status == 'free' %}
-                        <option value="{{ cell.id }}">Ряд {{ cell.row }}, Столбец {{ cell.col }}</option>
+                        <option value="{{ cell.id }}">
+                            [{{ cell.row }}, {{ cell.col }}] — X:{{ cell.x_coord }} Z:{{ cell.z_coord }}
+                        </option>
                         {% endif %}
                         {% endfor %}
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">ID посылки</label>
-                    <input type="text" class="form-control" name="package_id" placeholder="PKG-001" required>
+                    <label class="form-label fw-bold">ID посылки</label>
+                    <input type="text" class="form-control" name="package_id" 
+                           placeholder="Например: PKG-001" required>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Вес (кг)</label>
-                    <input type="number" class="form-control" name="weight" step="0.1" max="1.0" value="0.5" required>
+                    <label class="form-label fw-bold">Вес (кг)</label>
+                    <input type="number" class="form-control" name="weight" 
+                           step="0.1" min="0" max="1.0" value="0.5" required>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Габариты (ДxШxВ)</label>
-                    <input type="text" class="form-control" name="dimensions" placeholder="120x80x80" value="120x80x80" required>
+                    <label class="form-label fw-bold">Габариты</label>
+                    <input type="text" class="form-control" name="dimensions" 
+                           placeholder="ДxШxВ мм" value="120x80x80" required>
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-success w-100">Зарегистрировать</button>
+                    <button type="submit" class="btn btn-success w-100">
+                        ✅ Зарегистрировать
+                    </button>
                 </div>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Матрица ячеек -->
-<div class="card">
-    <div class="card-header bg-info text-white">
-        <h5 class="mb-0">Матрица ячеек хранения</h5>
+<!-- ============================================ -->
+<!-- МАТРИЦА ЯЧЕЕК ХРАНЕНИЯ                       -->
+<!-- ============================================ -->
+<div class="card shadow-sm">
+    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">🗂 Матрица ячеек хранения</h5>
+        <span class="badge bg-light text-info">
+            {{ (max_row + 1) }}×{{ (max_col + 1) }} = {{ (max_row + 1) * (max_col + 1) }} ячеек
+        </span>
     </div>
     <div class="card-body">
         <div class="cells-grid">
-            {% for row in range(2) %}
-            <div class="cells-row">
-                {% for col in range(2) %}
+            {% for row in range(max_row + 1) %}
+            <div class="cells-row mb-3">
+                <div class="row-label me-2 d-flex align-items-center fw-bold text-muted">
+                    Ряд {{ row }}
+                </div>
+                {% for col in range(max_col + 1) %}
                     {% set cell = cells | selectattr('row', 'equalto', row) | selectattr('col', 'equalto', col) | first %}
-                    <div class="cell-card {% if cell.status == 'free' %}cell-free{% else %}cell-occupied{% endif %}">
-                        <div class="cell-header">
-                            <strong>Ячейка [{{ row }},{{ col }}]</strong>
-                        </div>
-                        <div class="cell-body">
-                            {% if cell.status == 'free' %}
-                                <span class="badge bg-success">Свободна</span>
-                            {% else %}
-                                <span class="badge bg-warning">Занята</span>
-                                <p class="mt-2 mb-1"><strong>Посылка:</strong> {{ cell.package_id }}</p>
-                                <button class="btn btn-warning btn-sm w-100 mt-2 retrieve-btn" data-cell="{{ cell.id }}">
-                                    📤 Выдать посылку
-                                </button>
-                            {% endif %}
-                        </div>
-                        <div class="cell-footer">
-                            <small class="text-muted">X:{{ cell.x_coord }}мм Z:{{ cell.z_coord }}мм</small>
+                    <div class="col">
+                        <div class="cell-card {% if cell.status == 'free' %}cell-free{% else %}cell-occupied{% endif %}">
+                            <div class="cell-header">
+                                <span class="badge bg-secondary">[{{ cell.row }}, {{ cell.col }}]</span>
+                                <small class="text-muted d-block mt-1">
+                                    X:{{ cell.x_coord }} мм · Z:{{ cell.z_coord }} мм
+                                </small>
+                            </div>
+                            <div class="cell-body">
+                                {% if cell.status == 'free' %}
+                                    <div class="text-center py-3">
+                                        <span class="badge bg-success fs-6">✓ Свободна</span>
+                                    </div>
+                                {% else %}
+                                    <div class="py-2">
+                                        <p class="mb-1"><strong>📦 Посылка:</strong></p>
+                                        <p class="mb-2 text-break"><code>{{ cell.package_id }}</code></p>
+                                        <button class="btn btn-warning btn-sm w-100 retrieve-btn" 
+                                                data-cell="{{ cell.id }}"
+                                                data-package="{{ cell.package_id }}">
+                                            📤 Выдать посылку
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 {% endfor %}
@@ -121,12 +191,14 @@
     </div>
 </div>
 
-<!-- Модальное окно -->
+<!-- ============================================ -->
+<!-- МОДАЛЬНОЕ ОКНО УВЕДОМЛЕНИЙ                   -->
+<!-- ============================================ -->
 <div class="modal fade" id="messageModal" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Уведомление</h5>
+            <div class="modal-header" id="modal-header">
+                <h5 class="modal-title" id="modal-title">Уведомление</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="message-text"></div>
@@ -136,53 +208,151 @@
         </div>
     </div>
 </div>
+
 {% endblock %}
 
 {% block scripts %}
 <script>
+// ============================================
+// УТИЛИТЫ
+// ============================================
+
+function showMessage(text, type = 'info') {
+    const modalTitle = document.getElementById('modal-title');
+    const modalHeader = document.getElementById('modal-header');
+    const messageText = document.getElementById('message-text');
+    
+    messageText.textContent = text;
+    
+    // Цвет заголовка в зависимости от типа
+    modalHeader.className = 'modal-header';
+    if (type === 'success') {
+        modalHeader.classList.add('bg-success', 'text-white');
+        modalTitle.textContent = '✅ Успешно';
+    } else if (type === 'error') {
+        modalHeader.classList.add('bg-danger', 'text-white');
+        modalTitle.textContent = '❌ Ошибка';
+    } else if (type === 'warning') {
+        modalHeader.classList.add('bg-warning', 'text-dark');
+        modalTitle.textContent = '⚠️ Внимание';
+    } else {
+        modalHeader.classList.add('bg-info', 'text-white');
+        modalTitle.textContent = 'ℹ️ Информация';
+    }
+    
+    const modal = new bootstrap.Modal(document.getElementById('messageModal'));
+    modal.show();
+}
+
+// ============================================
+// РЕГИСТРАЦИЯ ПОСЫЛКИ
+// ============================================
 document.getElementById('register-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     
-    const response = await fetch('/register', {
-        method: 'POST',
-        body: formData
-    });
+    // Блокируем кнопку на время запроса
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '⏳ Отправка...';
     
-    const data = await response.json();
-    showMessage(data.message);
-    
-    if (data.success) {
-        setTimeout(() => location.reload(), 1000);
+    try {
+        const response = await fetch('/register', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showMessage(data.message, 'success');
+            e.target.reset();
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showMessage(data.message, 'error');
+        }
+    } catch (error) {
+        showMessage('Ошибка сети: ' + error.message, 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '✅ Зарегистрировать';
     }
 });
 
+// ============================================
+// ВЫДАЧА ПОСЫЛКИ (с авторизацией)
+// ============================================
 document.querySelectorAll('.retrieve-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
         const cellId = btn.dataset.cell;
-        if (!confirm(`Выдать посылку из этой ячейки?`)) return;
+        const packageId = btn.dataset.package;
         
+        if (!confirm(`Выдать посылку ${packageId} из ячейки?`)) return;
+        
+        // Блокируем кнопку
         btn.disabled = true;
-        btn.textContent = '⏳ Выполняется...';
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Выполняется...';
         
-        const response = await fetch(`/retrieve/${cellId}`, { method: 'POST' });
-        const data = await response.json();
-        
-        showMessage(data.message);
-        
-        if (data.success) {
-            setTimeout(() => location.reload(), 1000);
-        } else {
+        try {
+            const response = await fetch(`/retrieve/${cellId}`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Basic ' + btoa('admin:admin')
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showMessage(data.message, 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showMessage(data.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        } catch (error) {
+            showMessage('Ошибка сети: ' + error.message, 'error');
             btn.disabled = false;
-            btn.textContent = '📤 Выдать посылку';
+            btn.innerHTML = originalText;
         }
     });
 });
 
-function showMessage(text) {
-    document.getElementById('message-text').textContent = text;
-    const modal = new bootstrap.Modal(document.getElementById('messageModal'));
-    modal.show();
-}
+// ============================================
+// АВАРИЙНАЯ ОСТАНОВКА (E-STOP) — БЕЗ ПОДТВЕРЖДЕНИЯ
+// ============================================
+document.getElementById('btn-e-stop').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-e-stop');
+    
+    // Мгновенная визуальная обратная связь
+    btn.disabled = true;
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-secondary');
+    btn.innerHTML = '⏳ ОСТАНОВКА...';
+    
+    try {
+        const response = await fetch('/emergency_stop', { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            showMessage(data.message, 'warning');
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            showMessage(data.message || 'Не удалось выполнить остановку', 'error');
+            btn.disabled = false;
+            btn.classList.add('btn-danger');
+            btn.classList.remove('btn-secondary');
+            btn.innerHTML = '🚨 АВАРИЙНАЯ ОСТАНОВКА';
+        }
+    } catch (error) {
+        showMessage('Ошибка сети: ' + error.message, 'error');
+        btn.disabled = false;
+        btn.classList.add('btn-danger');
+        btn.classList.remove('btn-secondary');
+        btn.innerHTML = '🚨 АВАРИЙНАЯ ОСТАНОВКА';
+    }
+});
 </script>
 {% endblock %}
